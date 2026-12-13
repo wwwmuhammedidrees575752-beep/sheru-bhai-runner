@@ -1,0 +1,14 @@
+{
+  "name": "Sheru.Editor",
+  "rootNamespace": "Sheru.EditorTools",
+  "references": [ "Sheru.Runtime" ],
+  "includePlatforms": [ "Editor" ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

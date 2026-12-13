@@ -1,0 +1,97 @@
+# Builds Sheru Bhai Runner for Android on GitHub's servers (free for public repos,
+# included minutes for private ones) using GameCI. Download the APK/AAB from the run's "Artifacts".
+#
+# Required repository secrets (Settings > Secrets and variables > Actions):
+#   UNITY_LICENSE   contents of your Unity_lic.ulf (Personal license; see README "Cloud build")
+#   UNITY_EMAIL     your Unity account e-mail
+#   UNITY_PASSWORD  your Unity account password
+# Optional, to sign with your upload key and also produce the Google Play AAB:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEYALIAS_NAME, ANDROID_KEYALIAS_PASS
+
+name: Build Android
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: APK (test)
+            exportType: androidPackage
+          - label: AAB (Google Play)
+            exportType: androidAppBundle
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Skip AAB when no upload key is configured
+        if: matrix.exportType == 'androidAppBundle' && env.HAS_KEYSTORE != 'true'
+        run: echo "::notice::AAB skipped - add the ANDROID_KEYSTORE_* secrets to build a Play-ready bundle."
+
+      - name: Free disk space (the Unity Android image is large)
+        if: matrix.exportType == 'androidPackage' || env.HAS_KEYSTORE == 'true'
+        uses: jlumbroso/free-disk-space@v2
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: true
+          tool-cache: false
+          swap-storage: false
+
+      - name: Checkout
+        if: matrix.exportType == 'androidPackage' || env.HAS_KEYSTORE == 'true'
+        uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - name: Cache Unity Library
+        if: matrix.exportType == 'androidPackage' || env.HAS_KEYSTORE == 'true'
+        uses: actions/cache@v6
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-Android-
+
+      - name: Build with Unity
+        if: matrix.exportType == 'androidPackage' || env.HAS_KEYSTORE == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          # unityVersion is read from ProjectSettings/ProjectVersion.txt (6000.3.30f1)
+          buildMethod: Sheru.EditorTools.SheruBuild.BuildCi
+          buildName: SheruBhaiRunner
+          androidExportType: ${{ matrix.exportType }}
+          androidVersionCode: ${{ github.run_number }}
+          androidKeystoreName: upload.keystore
+          androidKeystoreBase64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          androidKeystorePass: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          androidKeyaliasName: ${{ secrets.ANDROID_KEYALIAS_NAME }}
+          androidKeyaliasPass: ${{ secrets.ANDROID_KEYALIAS_PASS }}
+
+      - name: Upload build
+        if: matrix.exportType == 'androidPackage' || env.HAS_KEYSTORE == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: SheruBhaiRunner-${{ matrix.exportType == 'androidAppBundle' && 'aab' || 'apk' }}-${{ github.run_number }}
+          path: |
+            build/Android/*.apk
+            build/Android/*.aab
+          if-no-files-found: error
+          retention-days: 14

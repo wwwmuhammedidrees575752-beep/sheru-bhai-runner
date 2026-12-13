@@ -1,0 +1,25 @@
+{
+  "name": "Sheru.Runtime",
+  "rootNamespace": "Sheru",
+  "references": [
+    "UnityEngine.UI",
+    "Unity.Purchasing",
+    "Unity.Services.Core",
+    "Google.Play.Games",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    { "name": "com.unity.purchasing", "expression": "5.0.0", "define": "SHERU_IAP" },
+    { "name": "com.google.ads.mobile", "expression": "9.0.0", "define": "SHERU_ADMOB" },
+    { "name": "com.google.play.games", "expression": "2.0.0", "define": "SHERU_GPGS" },
+    { "name": "com.unity.inputsystem", "expression": "1.0.0", "define": "SHERU_INPUTSYS" }
+  ],
+  "noEngineReferences": false
+}
