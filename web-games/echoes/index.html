@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ECHOES — Outrun Your Past</title>
+<style>
+  html,body{margin:0;height:100%;background:#05060d;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e8ecff;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block;width:100vw;height:100vh;cursor:none}
+  #hud{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none;font-variant-numeric:tabular-nums}
+  #hud .big{font-size:28px;font-weight:800;letter-spacing:1px}
+  #hud .small{font-size:12px;opacity:.6;letter-spacing:2px;text-transform:uppercase}
+  #mult{color:#ffd166}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(5,6,13,.78);backdrop-filter:blur(4px);padding:24px;box-sizing:border-box}
+  .hidden{display:none!important}
+  h1{font-size:clamp(44px,11vw,96px);margin:0;letter-spacing:.18em;background:linear-gradient(90deg,#4cc9f0,#b5179e,#ffd166);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(76,201,240,.35))}
+  .tag{opacity:.75;margin:6px 0 26px;font-size:clamp(14px,3.5vw,18px)}
+  .rules{max-width:440px;line-height:1.6;font-size:15px;opacity:.88;margin-bottom:26px}
+  .rules b{color:#4cc9f0}
+  .rules .g{color:#ffd166}
+  .rules .p{color:#f72585}
+  button{font:inherit;font-weight:800;font-size:20px;letter-spacing:.15em;padding:14px 44px;border-radius:40px;border:2px solid #4cc9f0;background:transparent;color:#4cc9f0;cursor:pointer;box-shadow:0 0 22px rgba(76,201,240,.35),inset 0 0 14px rgba(76,201,240,.2)}
+  button:hover{background:rgba(76,201,240,.12)}
+  .stats{display:grid;grid-template-columns:repeat(3,auto);gap:6px 28px;margin:18px 0 28px;font-size:14px}
+  .stats div span{display:block;font-size:30px;font-weight:800}
+  .new{color:#ffd166;font-weight:800;letter-spacing:.2em;animation:pulse .8s infinite alternate}
+  @keyframes pulse{from{opacity:.4}to{opacity:1}}
+  .hint{opacity:.45;font-size:12px;margin-top:18px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="hidden">
+  <div><div class="small">Score</div><div class="big" id="score">0</div></div>
+  <div style="text-align:center"><div class="small">Echoes</div><div class="big" id="ghosts">0</div></div>
+  <div style="text-align:right"><div class="small">Combo</div><div class="big" id="mult">x1</div></div>
+</div>
+
+<div id="start" class="screen">
+  <h1>ECHOES</h1>
+  <div class="tag">Every move you make comes back to haunt you.</div>
+  <div class="rules">
+    Grab the <b>light shard</b>. The moment you do, your path since the last shard
+    becomes an <span class="p">Echo</span> — a ghost of you that replays that route <i>forever</i>.<br><br>
+    Touch an Echo and you're done. Brush past one for <b>CLOSE CALL</b> points.<br>
+    Every 5th shard is <span class="g">golden</span> — it erases your oldest Echo.<br><br>
+    Short, clean paths make small Echoes. Wander, and you build your own maze.
+  </div>
+  <button id="play">PLAY</button>
+  <div class="hint">MOUSE · DRAG ON TOUCH · ARROWS / WASD</div>
+</div>
+
+<div id="over" class="screen hidden">
+  <h1 style="font-size:clamp(36px,9vw,72px)">CAUGHT</h1>
+  <div class="tag" id="killer">Your past caught up with you.</div>
+  <div id="newbest" class="new hidden">NEW BEST</div>
+  <div class="stats">
+    <div>Score<span id="fScore">0</span></div>
+    <div>Shards<span id="fShards">0</span></div>
+    <div>Best<span id="fBest">0</span></div>
+    <div>Echoes<span id="fGhosts">0</span></div>
+    <div>Close calls<span id="fClose">0</span></div>
+    <div>Max combo<span id="fCombo">x1</span></div>
+  </div>
+  <button id="again">AGAIN</button>
+  <div class="hint">SPACE / TAP TO RETRY</div>
+</div>
+
+<script>
+(() => {
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W, H, DPR;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W*DPR; cv.height = H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize', resize); resize();
+
+const $ = id => document.getElementById(id);
+const BEST_KEY = 'echoes_best_v1';
+let best = +localStorage.getItem(BEST_KEY) || 0;
+
+// ---------- audio ----------
+let AC = null;
+function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); }
+function tone(freq, dur=0.12, type='sine', vol=0.15, slide=0){
+  if(!AC) return;
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,freq*slide), t+dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t+dur);
+}
+const SCALE = [0,2,4,7,9,12,14,16,19,21,24];
+const note = i => 440*Math.pow(2,(SCALE[Math.min(i,SCALE.length-1)]-9)/12);
+
+// ---------- constants ----------
+const STEP = 1/60;
+const PR = 9, GR = 8, SR = 12;           // player, ghost, shard radius
+const MAX_PATH = 60*9;                   // echo length cap: 9 seconds
+const GRACE = 1.2;                       // seconds before a new echo becomes lethal
+const NEAR = 26;                         // close-call distance
+const PSPEED = 330;                      // px / s
+
+// ---------- state ----------
+let state = 'menu';
+let player, path, ghosts, shard, particles, floaters, score, shards, closeCalls, combo, maxCombo, lastShardT, time, shake, flash, deathGhost;
+const input = { mx:null, my:null, keys:{}, touchId:null, tx:0, ty:0, mode:'mouse' };
+
+function reset(){
+  player = { x:W/2, y:H/2, vx:0, vy:0 };
+  path = [];
+  ghosts = []; particles = []; floaters = [];
+  score = 0; shards = 0; closeCalls = 0; combo = 1; maxCombo = 1;
+  lastShardT = 0; time = 0; shake = 0; flash = 0; deathGhost = null;
+  input.mx = null; input.my = null;
+  spawnShard();
+}
+
+function spawnShard(){
+  const golden = (shards+1) % 5 === 0 && ghosts.length > 0;
+  let x, y, tries = 0;
+  do {
+    x = 40 + Math.random()*(W-80);
+    y = 80 + Math.random()*(H-120);
+    tries++;
+  } while(tries < 60 && (Math.hypot(x-player.x, y-player.y) < Math.min(W,H)*0.28 || ghosts.some(g => g.path.some((p,i) => i%6===0 && Math.hypot(p.x-x,p.y-y) < 34))));
+  shard = { x, y, golden, born: time };
+}
+
+// ---------- input ----------
+addEventListener('mousemove', e => { input.mode='mouse'; input.mx=e.clientX; input.my=e.clientY; });
+addEventListener('touchstart', e => {
+  audio();
+  const t = e.changedTouches[0];
+  input.mode='touch'; input.touchId=t.identifier; input.tx=t.clientX; input.ty=t.clientY;
+  if(state==='over' && time - deathAt() > 0.6) startGame();
+}, {passive:true});
+addEventListener('touchmove', e => {
+  for(const t of e.changedTouches){
+    if(t.identifier!==input.touchId) continue;
+    if(state==='play'){
+      const dx=(t.clientX-input.tx)*1.35, dy=(t.clientY-input.ty)*1.35;
+      // relative drag, still speed-capped to keep it fair
+      const d=Math.hypot(dx,dy), cap=PSPEED*2.2*STEP*3;
+      const k = d>cap ? cap/d : 1;
+      player.x += dx*k; player.y += dy*k;
+    }
+    input.tx=t.clientX; input.ty=t.clientY;
+  }
+  e.preventDefault();
+}, {passive:false});
+addEventListener('touchend', e => { for(const t of e.changedTouches) if(t.identifier===input.touchId) input.touchId=null; });
+addEventListener('keydown', e => {
+  input.keys[e.key.toLowerCase()] = true; input.mode='keys';
+  if((e.key===' '||e.key==='Enter') && state!=='play'){ e.preventDefault(); startGame(); }
+});
+addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = false; });
+$('play').onclick = startGame; $('again').onclick = startGame;
+
+let diedAt = 0; const deathAt = () => diedAt;
+
+function startGame(){
+  audio();
+  reset(); state='play';
+  $('start').classList.add('hidden'); $('over').classList.add('hidden'); $('hud').classList.remove('hidden');
+  tone(330,.15,'triangle',.12,2);
+}
+
+// ---------- update ----------
+function update(dt){
+  time += dt;
+  shake *= 0.88; flash *= 0.9;
+  for(const p of particles){ p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=0.96; p.vy*=0.96; p.life-=dt; }
+  particles = particles.filter(p=>p.life>0);
+  for(const f of floaters){ f.y-=40*dt; f.life-=dt; }
+  floaters = floaters.filter(f=>f.life>0);
+  for(const g of ghosts) g.t += 1;
+  if(state!=='play') return;
+
+  // movement
+  const k = input.keys;
+  let ax = (k['arrowright']||k['d']?1:0) - (k['arrowleft']||k['a']?1:0);
+  let ay = (k['arrowdown']||k['s']?1:0) - (k['arrowup']||k['w']?1:0);
+  if(ax||ay){
+    const l=Math.hypot(ax,ay); player.x += ax/l*PSPEED*dt; player.y += ay/l*PSPEED*dt;
+  } else if(input.mode==='mouse' && input.mx!==null){
+    const dx=input.mx-player.x, dy=input.my-player.y, d=Math.hypot(dx,dy), s=PSPEED*1.25*dt;
+    if(d>s){ player.x+=dx/d*s; player.y+=dy/d*s; } else { player.x=input.mx; player.y=input.my; }
+  }
+  player.x = Math.max(PR, Math.min(W-PR, player.x));
+  player.y = Math.max(PR, Math.min(H-PR, player.y));
+
+  path.push({x:player.x, y:player.y});
+  if(path.length > MAX_PATH) path.shift();
+
+  // combo decays if you dawdle
+  if(time - lastShardT > 3.2 && combo>1){ combo=1; }
+
+  // ghosts
+  for(const g of ghosts){
+    const p = ghostPos(g);
+    const age = time - g.born;
+    const d = Math.hypot(p.x-player.x, p.y-player.y);
+    if(age > GRACE){
+      if(d < PR+GR-2){ die(g, p); return; }
+      if(d < NEAR){
+        if(!g.near){ g.near=true; g.nearCount++; }
+      } else if(g.near){
+        g.near=false; closeCall(p);
+      }
+    }
+  }
+
+  // shard
+  if(Math.hypot(shard.x-player.x, shard.y-player.y) < PR+SR) collect();
+}
+
+function ghostPos(g){
+  const n = g.path.length; if(n<2) return g.path[0];
+  const period = (n-1)*2;
+  let i = g.t % period; if(i>=n) i = period - i;   // ping-pong: no teleports
+  return g.path[i];
+}
+
+function closeCall(p){
+  closeCalls++;
+  const pts = 5*combo;
+  score += pts;
+  floaters.push({x:p.x, y:p.y-14, text:'CLOSE! +'+pts, life:.9, color:'#f72585'});
+  tone(1200,.06,'square',.05,1.4);
+}
+
+function collect(){
+  const quick = time - lastShardT < 3.2 && shards>0;
+  combo = quick ? Math.min(combo+1, 10) : 1;
+  maxCombo = Math.max(maxCombo, combo);
+  lastShardT = time;
+  shards++;
+  const pts = 10*combo + (shard.golden?50:0);
+  score += pts;
+  burst(shard.x, shard.y, shard.golden?'#ffd166':'#4cc9f0', 26);
+  floaters.push({x:shard.x, y:shard.y-18, text:'+'+pts, life:1, color: shard.golden?'#ffd166':'#bde0fe'});
+  tone(note(combo-1)*1, .18, 'triangle', .14);
+  tone(note(combo+1)*2, .12, 'sine', .06);
+
+  if(shard.golden && ghosts.length){
+    const old = ghosts.shift();
+    for(let i=0;i<old.path.length;i+=8) burst(old.path[i].x, old.path[i].y, '#ffd166', 2);
+    floaters.push({x:W/2, y:H/2, text:'ECHO ERASED', life:1.4, color:'#ffd166', big:true});
+    tone(220,.5,'sawtooth',.08,4);
+  }
+
+  // the path you just walked becomes an Echo
+  if(path.length > 8){
+    const hue = (200 + ghosts.length*37) % 360;
+    ghosts.push({ path: path.slice(), t:0, born: time, hue, near:false, nearCount:0 });
+  }
+  path = [{x:player.x, y:player.y}];
+  shake = Math.max(shake, 4);
+  spawnShard();
+  updateHUD();
+}
+
+function burst(x,y,color,n){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, s=60+Math.random()*260;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.4+Math.random()*.6,color});
+  }
+}
+
+function die(g, p){
+  state='over'; diedAt=time; deathGhost=g;
+  shake=18; flash=1;
+  burst(player.x, player.y, '#ffffff', 50);
+  burst(player.x, player.y, `hsl(${g.hue},90%,65%)`, 40);
+  tone(160,.6,'sawtooth',.18,.25); tone(90,.8,'square',.08,.5);
+  const isBest = score > best;
+  if(isBest){ best = score; localStorage.setItem(BEST_KEY, best); }
+  const idx = ghosts.indexOf(g)+1;
+  const lines = [
+    `Echo #${idx} — you, ${Math.max(1,Math.round(time-g.born))}s ago — caught you.`,
+    `You were your own worst enemy. Literally. (Echo #${idx})`,
+    `Echo #${idx} remembered the way better than you did.`,
+  ];
+  $('killer').textContent = lines[Math.floor(Math.random()*lines.length)];
+  setTimeout(()=>{
+    $('fScore').textContent=score; $('fShards').textContent=shards; $('fBest').textContent=best;
+    $('fGhosts').textContent=ghosts.length; $('fClose').textContent=closeCalls; $('fCombo').textContent='x'+maxCombo;
+    $('newbest').classList.toggle('hidden', !isBest);
+    $('over').classList.remove('hidden'); $('hud').classList.add('hidden');
+  }, 750);
+}
+
+function updateHUD(){
+  $('score').textContent = score;
+  $('ghosts').textContent = ghosts.length;
+  $('mult').textContent = 'x'+combo;
+}
+
+// ---------- render ----------
+function draw(){
+  ctx.save();
+  if(shake>0.3) ctx.translate((Math.random()-.5)*shake, (Math.random()-.5)*shake);
+  ctx.fillStyle = 'rgba(5,6,13,1)'; ctx.fillRect(-20,-20,W+40,H+40);
+
+  // grid
+  ctx.strokeStyle='rgba(76,201,240,0.05)'; ctx.lineWidth=1;
+  ctx.beginPath();
+  for(let x=0;x<W;x+=40){ ctx.moveTo(x,0); ctx.lineTo(x,H); }
+  for(let y=0;y<H;y+=40){ ctx.moveTo(0,y); ctx.lineTo(W,y); }
+  ctx.stroke();
+
+  if(state!=='menu' && player){
+    // ghost routes (faint), so you can read the maze you built
+    for(const g of ghosts){
+      ctx.strokeStyle=`hsla(${g.hue},90%,60%,0.08)`; ctx.lineWidth=GR*2; ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.beginPath(); g.path.forEach((p,i)=> i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+    }
+    // the echo you are currently drawing
+    if(state==='play' && path.length>1){
+      ctx.strokeStyle='rgba(255,255,255,0.10)'; ctx.lineWidth=2; ctx.setLineDash([4,6]);
+      ctx.beginPath(); path.forEach((p,i)=> i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // shard
+    const pulse = 1+Math.sin(time*6)*0.12;
+    const sc = shard.golden ? '#ffd166' : '#4cc9f0';
+    ctx.save(); ctx.translate(shard.x, shard.y); ctx.rotate(time*1.5);
+    ctx.shadowColor=sc; ctx.shadowBlur=24; ctx.fillStyle=sc;
+    ctx.beginPath(); const r=SR*pulse;
+    ctx.moveTo(0,-r); ctx.lineTo(r*.7,0); ctx.lineTo(0,r); ctx.lineTo(-r*.7,0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    // ghosts
+    for(const g of ghosts){
+      const age = time - g.born, armed = age > GRACE;
+      const n=g.path.length, period=(n-1)*2;
+      // short motion trail
+      for(let k=10;k>=1;k--){
+        let i=(g.t-k*2)%period; if(i<0) i+=period; if(i>=n) i=period-i;
+        const p=g.path[i];
+        ctx.fillStyle=`hsla(${g.hue},90%,65%,${0.25*(1-k/11)})`;
+        ctx.beginPath(); ctx.arc(p.x,p.y,GR*(1-k/14),0,Math.PI*2); ctx.fill();
+      }
+      const p = ghostPos(g);
+      const blink = !armed && Math.floor(age*10)%2===0;
+      ctx.globalAlpha = armed ? 1 : (blink ? .25 : .6);
+      ctx.shadowColor=`hsl(${g.hue},90%,60%)`; ctx.shadowBlur = g===deathGhost ? 40 : 16;
+      ctx.fillStyle=`hsl(${g.hue},90%,65%)`;
+      ctx.beginPath(); ctx.arc(p.x,p.y,GR,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur=0; ctx.globalAlpha=1;
+      // hollow eye = it's you
+      ctx.fillStyle='#05060d'; ctx.beginPath(); ctx.arc(p.x,p.y,GR*.38,0,Math.PI*2); ctx.fill();
+    }
+
+    // player
+    if(state==='play'){
+      ctx.shadowColor='#fff'; ctx.shadowBlur=22; ctx.fillStyle='#ffffff';
+      ctx.beginPath(); ctx.arc(player.x,player.y,PR,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur=0;
+      // combo ring
+      if(combo>1){
+        const left = Math.max(0, 1-(time-lastShardT)/3.2);
+        ctx.strokeStyle='#ffd166'; ctx.lineWidth=3;
+        ctx.beginPath(); ctx.arc(player.x,player.y,PR+7,-Math.PI/2,-Math.PI/2+left*Math.PI*2); ctx.stroke();
+      }
+      // pointer to shard when far
+      const dx=shard.x-player.x, dy=shard.y-player.y, d=Math.hypot(dx,dy);
+      if(d>140){
+        ctx.fillStyle = shard.golden?'rgba(255,209,102,.6)':'rgba(76,201,240,.5)';
+        const ux=dx/d, uy=dy/d, bx=player.x+ux*28, by=player.y+uy*28;
+        ctx.beginPath(); ctx.moveTo(bx+ux*7,by+uy*7); ctx.lineTo(bx-uy*5,by+ux*5); ctx.lineTo(bx+uy*5,by-ux*5); ctx.fill();
+      }
+    }
+  }
+
+  // particles
+  for(const p of particles){
+    ctx.globalAlpha=Math.max(0,Math.min(1,p.life*1.5)); ctx.fillStyle=p.color;
+    ctx.fillRect(p.x-2,p.y-2,4,4);
+  }
+  ctx.globalAlpha=1;
+  // floaters
+  ctx.textAlign='center';
+  for(const f of floaters){
+    ctx.globalAlpha=Math.min(1,f.life*1.6); ctx.fillStyle=f.color;
+    ctx.font = f.big ? '800 34px system-ui,sans-serif' : '800 15px system-ui,sans-serif';
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha=1;
+  ctx.restore();
+
+  if(flash>0.02){ ctx.fillStyle=`rgba(247,37,133,${flash*0.35})`; ctx.fillRect(0,0,W,H); }
+}
+
+// attract-mode ghosts on the menu
+function menuDemo(){
+  if(state!=='menu') return;
+  if(!player){ reset(); state='menu'; }
+  if(ghosts.length<6 && Math.random()<0.02){
+    const pts=[]; let x=Math.random()*W, y=Math.random()*H, a=Math.random()*6;
+    for(let i=0;i<300;i++){ a+=(Math.random()-.5)*.25; x+=Math.cos(a)*4; y+=Math.sin(a)*4; x=Math.max(10,Math.min(W-10,x)); y=Math.max(10,Math.min(H-10,y)); pts.push({x,y}); }
+    ghosts.push({path:pts,t:0,born:-10,hue:(200+ghosts.length*37)%360,near:false,nearCount:0});
+  }
+}
+
+// ---------- loop ----------
+reset(); state = 'menu';
+window.__echoes = () => ({ state, shard, player, ghosts: ghosts.length, score });
+let last = performance.now(), acc = 0;
+function frame(now){
+  acc += Math.min(0.1, (now-last)/1000); last = now;
+  while(acc >= STEP){ menuDemo(); update(STEP); acc -= STEP; }
+  if(state==='play') updateHUD();
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
