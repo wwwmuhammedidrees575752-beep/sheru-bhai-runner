@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ECHOES — Outrun Your Past</title>
+<meta name="claude:search" content="ECHOES is a neon arcade dodging game where every route you take to collect a light shard turns into a ghost that replays that path forever. You steer a glowing dot with mouse, touch drag or keyboard, chaining combos and close calls while the arena fills with your own past selves. Dark grid, glowing ghosts, particle bursts and synth blips.">
 <style>
   html,body{margin:0;height:100%;background:#05060d;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e8ecff;touch-action:none;user-select:none;-webkit-user-select:none}
   canvas{display:block;width:100vw;height:100vh;cursor:none}
@@ -80,7 +81,7 @@ addEventListener('resize', resize); resize();
 
 const $ = id => document.getElementById(id);
 const BEST_KEY = 'echoes_best_v1';
-let best = +localStorage.getItem(BEST_KEY) || 0;
+let best = 0; try{ best = +localStorage.getItem(BEST_KEY) || 0; }catch(e){}
 
 // ---------- audio ----------
 let AC = null;
@@ -278,7 +279,7 @@ function die(g, p){
   burst(player.x, player.y, `hsl(${g.hue},90%,65%)`, 40);
   tone(160,.6,'sawtooth',.18,.25); tone(90,.8,'square',.08,.5);
   const isBest = score > best;
-  if(isBest){ best = score; localStorage.setItem(BEST_KEY, best); }
+  if(isBest){ best = score; try{ localStorage.setItem(BEST_KEY, best); }catch(e){} }
   const idx = ghosts.indexOf(g)+1;
   const lines = [
     `Echo #${idx} — you, ${Math.max(1,Math.round(time-g.born))}s ago — caught you.`,
