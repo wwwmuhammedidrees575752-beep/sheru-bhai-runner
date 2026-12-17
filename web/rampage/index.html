@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sheru Bhai: Rooftop Rampage</title>
+<meta name="claude:search" content="A 3D rooftop survival action game starring Sheru Bhai, a lion in a white kurta, gold chains and black shades. Run, jump, glide and zipline across sunset city rooftops while crowds of rival gang goons climb up after you; throw chai flasks, swing gold chains and roar to knock them off. Horde survivor style browser game with level-up upgrades, touch joystick and keyboard controls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--plum:#241233;--saffron:#ff8a1f;--gold:#ffd23f;--cream:#fff6e6;--red:#e8343f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--plum);color:var(--cream);font:16px/1.4 "Baloo 2",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;transition:filter .8s}
+body.over canvas#c{filter:grayscale(1) brightness(.75)}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.hide{display:none!important}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(10px,env(safe-area-inset-top)) 12px 12px}
+#xp{position:absolute;left:0;right:0;top:0;height:7px;background:rgba(0,0,0,.45)}
+#xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--saffron),var(--gold));box-shadow:0 0 10px var(--gold)}
+#top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:6px}
+#hpwrap{width:min(46vw,260px)}
+#hpwrap b{font-weight:800;font-size:15px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#hp{height:16px;border-radius:9px;background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.85);overflow:hidden;margin-top:2px}
+#hp i{display:block;height:100%;width:100%;background:linear-gradient(#7dff6a,#2fbf3a);transition:width .15s}
+#stats{text-align:right;font-weight:800;font-size:18px;line-height:1.15;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+#stats .coin{color:var(--gold)}
+#pausebtn{pointer-events:auto;margin-left:10px;width:44px;height:44px;border-radius:12px;background:rgba(0,0,0,.4);color:var(--cream);font-weight:800;font-size:18px}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-weight:800;font-size:clamp(22px,5vw,38px);color:var(--gold);text-shadow:0 3px 0 #000,0 0 18px rgba(255,140,30,.8);opacity:0;transition:opacity .3s;white-space:nowrap}
+#toast.on{opacity:1}
+#hint{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;font-size:14px;opacity:.85;text-shadow:0 1px 2px #000}
+#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(230,20,30,.85);opacity:0}
+
+/* touch controls */
+#touch{position:fixed;inset:0;pointer-events:none}
+#joy{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);display:none}
+#joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.55)}
+.tbtn{pointer-events:auto;position:absolute;border-radius:50%;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4);touch-action:none}
+#bjump{right:22px;bottom:calc(30px + env(safe-area-inset-bottom));width:92px;height:92px;background:radial-gradient(circle at 35% 30%,#ffb35c,var(--saffron));box-shadow:0 5px 0 #a64f00;font-size:20px}
+#broar{right:126px;bottom:calc(40px + env(safe-area-inset-bottom));width:72px;height:72px;font-size:15px;background:conic-gradient(var(--gold) calc(var(--p,1)*360deg),rgba(0,0,0,.55) 0);box-shadow:0 4px 0 #8a6a00}
+#broar span{position:absolute;inset:6px;border-radius:50%;background:#7b2d0d;display:grid;place-items:center}
+
+/* screens */
+.screen{position:fixed;inset:0;display:grid;place-items:center;padding:20px;pointer-events:auto}
+#start{background:linear-gradient(180deg,rgba(36,18,51,.15) 0%,rgba(36,18,51,.0) 40%,rgba(36,18,51,.85) 100%)}
+#start .box{align-self:end;text-align:center;max-width:620px;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+h1{margin:0;font-weight:800;font-size:clamp(44px,11vw,84px);line-height:.95;color:var(--gold);text-shadow:0 5px 0 #8a2b00,0 10px 30px rgba(0,0,0,.6)}
+h1 small{display:block;font-size:.48em;color:var(--cream);text-shadow:0 3px 0 #8a2b00}
+.lead{font-size:17px;margin:12px auto 16px;max-width:46ch;text-shadow:0 1px 3px #000}
+.big{background:linear-gradient(#ffb04a,var(--saffron));color:#3a1400;font-weight:800;font-size:26px;padding:10px 46px;border-radius:999px;box-shadow:0 6px 0 #a64f00,0 10px 24px rgba(0,0,0,.4);min-height:56px}
+.big:active{transform:translateY(3px);box-shadow:0 3px 0 #a64f00}
+.big[disabled]{filter:grayscale(.7);opacity:.7}
+.keys{font-size:14px;opacity:.85;margin-top:14px}
+#best{font-size:15px;margin-top:6px;color:var(--gold)}
+.card{background:var(--plum);border:3px solid var(--gold);border-radius:22px;padding:22px;text-align:center;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.card h2{margin:0;font-size:clamp(30px,7vw,44px);line-height:1;color:var(--red);text-shadow:0 3px 0 #000}
+.card .sub{margin:6px 0 14px;opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.grid div{background:rgba(255,255,255,.08);border-radius:12px;padding:8px 4px}
+.grid b{display:block;font-size:26px;color:var(--gold);line-height:1.1}
+.grid span{font-size:13px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.ghost{background:transparent;color:var(--cream);border:2px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 22px;font-weight:800;min-height:48px}
+#level{background:rgba(20,8,30,.55)}
+#level h2{color:var(--gold);font-size:clamp(30px,7vw,46px);margin:0 0 12px;text-align:center;text-shadow:0 3px 0 #8a2b00}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;width:min(680px,100%)}
+#cards button{background:linear-gradient(#3a1d52,#241233);border:3px solid var(--saffron);border-radius:18px;color:var(--cream);padding:16px 14px;text-align:left;min-height:96px}
+#cards button:hover,#cards button:focus-visible{border-color:var(--gold);transform:translateY(-2px)}
+#cards b{display:block;font-size:21px;color:var(--gold);line-height:1.1}
+#cards small{display:block;font-size:13px;opacity:.7}
+#loading{font-size:14px;opacity:.8;margin-top:8px}
+@media (prefers-reduced-motion:reduce){canvas#c{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hurt"></div>
+
+<div id="hud" class="hide">
+  <div id="xp"><i></i></div>
+  <div id="top">
+    <div id="hpwrap"><b>Sheru Bhai · Lv <span id="lv">1</span></b><div id="hp"><i></i></div></div>
+    <div style="display:flex;align-items:flex-start">
+      <div id="stats"><div id="time">0:00</div><div><span id="kills">0</span> goons</div><div class="coin"><span id="coins">0</span> coins</div></div>
+      <button id="pausebtn" aria-label="Pause">II</button>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <div id="hint">WASD / arrows move · Space jump, hold to glide · Shift roar · Esc pause</div>
+</div>
+
+<div id="touch" class="hide">
+  <div id="joy"><i></i></div>
+  <button class="tbtn" id="broar" aria-label="Roar"><span>ROAR</span></button>
+  <button class="tbtn" id="bjump" aria-label="Jump">JUMP</button>
+</div>
+
+<div id="start" class="screen">
+  <div class="box">
+    <h1>Sheru Bhai<small>Rooftop Rampage</small></h1>
+    <p class="lead">The Kaala Gang is climbing every rooftop in the city. Jump the gaps, ride the ziplines, throw hot chai and roar them off the roof.</p>
+    <button class="big" id="play" disabled>Play</button>
+    <div id="loading">Loading 3D engine…</div>
+    <div id="best"></div>
+    <div class="keys" id="keys">WASD / arrows move · Space jump (twice to double jump, hold to glide) · Shift roar</div>
+  </div>
+</div>
+
+<div id="level" class="screen hide">
+  <div style="width:100%;display:grid;justify-items:center">
+    <h2>Level up!</h2>
+    <div id="cards"></div>
+  </div>
+</div>
+
+<div id="pause" class="screen hide" style="background:rgba(20,8,30,.6)">
+  <div class="card">
+    <h2 style="color:var(--gold)">Paused</h2>
+    <p class="sub">Sheru Bhai is sipping chai.</p>
+    <div class="row"><button class="big" id="resume">Resume</button><button class="ghost" id="quit">Home</button></div>
+  </div>
+</div>
+
+<div id="over" class="screen hide">
+  <div class="card">
+    <h2>Sheru Bhai got caught!</h2>
+    <p class="sub" id="overmsg">The Kaala Gang got him this time.</p>
+    <div class="grid">
+      <div><b id="o_time">0:00</b><span>survived</span></div>
+      <div><b id="o_kills">0</b><span>goons</span></div>
+      <div><b id="o_coins">0</b><span>coins</span></div>
+    </div>
+    <div class="row"><button class="big" id="again">Try again</button><button class="ghost" id="home">Home</button></div>
+  </div>
+</div>
+
+<script type="module" src="./game.js"></script>
+</body>
+</html>
