@@ -136,6 +136,32 @@ function resize(){
 }
 addEventListener('resize', resize); resize();
 
+// ---------- CrazyGames SDK v3 (optional: every call is guarded, the game runs fine without it) ----------
+const CG = { sdk:null, data:false };
+function cgCall(fn){ try{ if(CG.sdk){ const r = fn(CG.sdk); if(r && r.catch) r.catch(()=>{}); } }catch(e){} }
+function cgMuted(){ try{ return !!(CG.sdk && CG.sdk.game.settings.muteAudio); }catch(e){ return false; } }
+function cgInit(onData){
+  if(location.protocol === 'file:') return;
+  const sc = document.createElement('script');
+  sc.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
+  sc.onerror = () => {};
+  sc.onload = async () => {
+    try{
+      const sdk = window.CrazyGames && window.CrazyGames.SDK;
+      if(!sdk) return;
+      await sdk.init();
+      if(sdk.environment === 'disabled') return;
+      CG.sdk = sdk;
+      if(state === 'play') cgCall(x => x.game.gameplayStart());
+      // cloud save: only works when "Progress Save / Data Module" is enabled in the submission
+      try{
+        Promise.resolve(sdk.data.getItem(SAVE_KEY)).then(v => { CG.data = true; onData(v); }).catch(()=>{});
+      }catch(e){}
+    }catch(e){}
+  };
+  document.head.appendChild(sc);
+}
+
 // ---------- save data ----------
 const SAVE_KEY = 'echoes_save_v2';
 const dayStr = d => d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
@@ -146,7 +172,11 @@ function loadSave(){
   return Object.assign({best:old, bank:0, xp:0, level:1, owned:['nova'], skin:'nova', missions:[], streak:0, lastDay:'', runs:0}, s);
 }
 const S = loadSave();
-const persist = () => { try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} };
+const persist = () => {
+  const json = JSON.stringify(S);
+  try{ localStorage.setItem(SAVE_KEY, json); }catch(e){}
+  if(CG.data) cgCall(x => x.data.setItem(SAVE_KEY, json));
+};
 
 const SKINS = [
   {id:'nova',   name:'Nova',   color:'#ffffff', cost:0},
@@ -191,7 +221,7 @@ function addXP(v){
 
 // daily streak
 let dailyMsg = '';
-{
+function checkDaily(){
   const now = new Date(), today = dayStr(now), yest = dayStr(new Date(now.getFullYear(), now.getMonth(), now.getDate()-1));
   if(S.lastDay !== today){
     S.streak = S.lastDay === yest ? S.streak+1 : 1;
@@ -202,12 +232,13 @@ let dailyMsg = '';
   }
   persist();
 }
+checkDaily();
 
 // ---------- audio ----------
 let AC = null;
 function audio(){ if(!AC){ try{ AC = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state==='suspended') AC.resume(); }
 function tone(freq, dur=0.12, type='sine', vol=0.15, slide=0){
-  if(!AC) return;
+  if(!AC || cgMuted()) return;
   const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,freq*slide), t+dur);
@@ -299,9 +330,12 @@ addEventListener('touchmove', e => {
   }
   e.preventDefault();
 }, {passive:false});
-addEventListener('touchend', e => { for(const t of e.changedTouches) if(t.identifier===input.touchId) input.touchId=null; });
+addEventListener('touchend', e => { audio(); for(const t of e.changedTouches) if(t.identifier===input.touchId) input.touchId=null; });
+addEventListener('click', audio);
+addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
   input.keys[e.key.toLowerCase()] = true;
+  if(state==='play' && ['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase())) e.preventDefault();
   if(e.key.startsWith('Arrow') || 'wasd'.includes(e.key.toLowerCase())) input.mode='keys';
   if((e.key===' '||e.key==='Enter') && state!=='play' && !(state==='over' && $('over').classList.contains('hidden'))){ e.preventDefault(); startGame(); }
 });
@@ -314,6 +348,7 @@ function startGame(){
   audio();
   if(refillMissionsLater){ refillMissions(); refillMissionsLater=false; persist(); }
   reset(); state='play';
+  cgCall(x => x.game.gameplayStart());
   $('start').classList.add('hidden'); $('over').classList.add('hidden'); $('hud').classList.remove('hidden');
   tone(330,.15,'triangle',.12,2);
   if(S.runs < 2) floaters.push({x:W/2, y:H*0.3, text:'Grab the blue shard!', life:3, color:'#4cc9f0', big:true});
@@ -526,7 +561,8 @@ function bossDown(){
   floaters.push({x:W/2, y:H*0.36+30, text:'All Echoes purged', life:2, color:'#e8ecff'});
   S.bank += 15 + b.tier*10; persist();
   toast(`Boss defeated · +✦${15 + b.tier*10}`);
-  shake = 22; flash = .6; chime(); tone(60,1,'sawtooth',.15,.3);
+  shake = 22; flash = .6; chime();
+  cgCall(x => x.game.happytime()); tone(60,1,'sawtooth',.15,.3);
   path = [{x:player.x, y:player.y}]; lastShardT = time;
   spawnShard();
   checkMissions();
@@ -643,7 +679,8 @@ function ghostKiller(g){
   return {g, color:`hsl(${g.hue},90%,65%)`, line: lines[Math.floor(Math.random()*lines.length)]};
 }
 function die(k){
-  state='over'; deathGhost=k.g||null;
+  state='over';
+  cgCall(x => x.game.gameplayStop()); deathGhost=k.g||null;
   shake=18; flash=1;
   burst(player.x, player.y, '#ffffff', 50);
   burst(player.x, player.y, k.color, 40);
@@ -695,6 +732,7 @@ let refillMissionsLater = false;
 function revive(){
   if(run.revived || S.bank < REVIVE_COST) return;
   S.bank -= REVIVE_COST; run.revived = true; persist();
+  cgCall(x => x.game.gameplayStart());
   if(deathGhost) eraseGhost(deathGhost);
   bullets = bullets.filter(u => Math.hypot(u.x-player.x,u.y-player.y) > 140);
   deathGhost = null;
@@ -947,6 +985,11 @@ function updateHUD(){
 reset(); state = 'menu';
 showMenu();
 if(dailyMsg) setTimeout(()=>toast(dailyMsg), 400);
+cgInit(v => {
+  if(v){ try{ Object.assign(S, JSON.parse(v)); }catch(e){} }
+  refillMissions(); checkDaily(); persist();
+  if(state === 'menu') showMenu();
+});
 
 let last = performance.now(), acc = 0;
 function frame(now){
