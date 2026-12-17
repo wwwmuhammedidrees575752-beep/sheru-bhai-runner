@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ECHOES — Outrun Your Past</title>
-<meta name="claude:search" content="ECHOES is a neon arcade dodging game where every route you take to collect a light shard turns into a ghost that replays that path forever. You steer a glowing dot with mouse, touch drag or keyboard, chaining combos and close calls while the arena fills with your own past selves. Dark grid, glowing ghosts, particle bursts and synth blips.">
+<meta name="claude:search" content="ECHOES is a neon arcade dodging game where every route you take to collect a light shard turns into a ghost that replays that path forever. Steer a glowing dot with mouse, touch drag or keyboard, chain combos, grab power-ups and pull off close calls while the arena fills with your own past selves. Missions, levels, daily streaks and unlockable skins keep you coming back.">
 <style>
   html,body{margin:0;height:100%;background:#05060d;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#e8ecff;touch-action:none;user-select:none;-webkit-user-select:none}
   canvas{display:block;width:100vw;height:100vh;cursor:none}
@@ -12,21 +12,52 @@
   #hud .big{font-size:28px;font-weight:800;letter-spacing:1px}
   #hud .small{font-size:12px;opacity:.6;letter-spacing:2px;text-transform:uppercase}
   #mult{color:#ffd166}
-  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(5,6,13,.78);backdrop-filter:blur(4px);padding:24px;box-sizing:border-box}
+  #toasts{position:fixed;top:78px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:5}
+  .toast{background:rgba(255,209,102,.12);border:1px solid #ffd166;color:#ffd166;padding:8px 16px;border-radius:20px;font-weight:700;font-size:14px;animation:tin 2.6s forwards}
+  @keyframes tin{0%{opacity:0;transform:translateY(-10px)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;background:rgba(5,6,13,.8);backdrop-filter:blur(4px);padding:22px 16px;box-sizing:border-box;overflow-y:auto;touch-action:pan-y}
+  .screen>*{flex-shrink:0}
+  .screen::before,.screen::after{content:"";flex:1 0 0}
   .hidden{display:none!important}
-  h1{font-size:clamp(44px,11vw,96px);margin:0;letter-spacing:.18em;background:linear-gradient(90deg,#4cc9f0,#b5179e,#ffd166);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(76,201,240,.35))}
-  .tag{opacity:.75;margin:6px 0 26px;font-size:clamp(14px,3.5vw,18px)}
-  .rules{max-width:440px;line-height:1.6;font-size:15px;opacity:.88;margin-bottom:26px}
-  .rules b{color:#4cc9f0}
-  .rules .g{color:#ffd166}
-  .rules .p{color:#f72585}
+  h1{font-size:clamp(44px,11vw,88px);margin:0;letter-spacing:.18em;background:linear-gradient(90deg,#4cc9f0,#f72585,#ffd166);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(76,201,240,.35))}
+  .tag{opacity:.75;margin:6px 0 16px;font-size:clamp(14px,3.5vw,17px)}
+  .panel{width:min(440px,100%);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:12px 14px;margin-bottom:12px;box-sizing:border-box;text-align:left}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .lvl{font-weight:800;font-size:15px}
+  .dust{color:#ffd166;font-weight:800}
+  .bar{height:7px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden;margin-top:7px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#4cc9f0,#f72585);border-radius:4px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+  .ph{font-size:12px;opacity:.55;letter-spacing:1px;margin-bottom:8px}
+  .mis{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:14px}
+  .mis .ck{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.25);flex:none;display:grid;place-items:center;font-size:12px;font-weight:900}
+  .mis.done .ck{background:#06d6a0;border-color:#06d6a0;color:#05060d}
+  .mis.done .mt{text-decoration:line-through;opacity:.6}
+  .mis .mt{flex:1}
+  .mis .mp{font-size:12px;opacity:.6;font-variant-numeric:tabular-nums}
+  .mis .bar{height:4px;margin-top:4px}
+  .mis .bar i{background:#06d6a0}
+  .skins{display:flex;gap:10px;flex-wrap:wrap}
+  .skin{width:58px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;cursor:pointer;opacity:.85;padding:6px 0;border-radius:10px;border:1px solid transparent}
+  .skin.sel{border-color:#4cc9f0;opacity:1;background:rgba(76,201,240,.08)}
+  .skin .dot{width:22px;height:22px;border-radius:50%}
+  .skin.lock .dot{opacity:.35}
+  .skin .pr{color:#ffd166;font-weight:700}
   button{font:inherit;font-weight:800;font-size:20px;letter-spacing:.15em;padding:14px 44px;border-radius:40px;border:2px solid #4cc9f0;background:transparent;color:#4cc9f0;cursor:pointer;box-shadow:0 0 22px rgba(76,201,240,.35),inset 0 0 14px rgba(76,201,240,.2)}
   button:hover{background:rgba(76,201,240,.12)}
-  .stats{display:grid;grid-template-columns:repeat(3,auto);gap:6px 28px;margin:18px 0 28px;font-size:14px}
-  .stats div span{display:block;font-size:30px;font-weight:800}
+  button.gold{border-color:#ffd166;color:#ffd166;box-shadow:0 0 26px rgba(255,209,102,.45),inset 0 0 14px rgba(255,209,102,.2);animation:pulse .7s infinite alternate}
+  button.ghost{font-size:14px;padding:8px 22px;border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.7);box-shadow:none}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center;margin:6px 0}
+  .stats{display:grid;grid-template-columns:repeat(3,auto);gap:6px 28px;margin:10px 0 14px;font-size:13px}
+  .stats div span{display:block;font-size:28px;font-weight:800}
   .new{color:#ffd166;font-weight:800;letter-spacing:.2em;animation:pulse .8s infinite alternate}
-  @keyframes pulse{from{opacity:.4}to{opacity:1}}
-  .hint{opacity:.45;font-size:12px;margin-top:18px;letter-spacing:1px}
+  .near{color:#f72585;font-weight:800;margin:4px 0}
+  .reward{font-size:18px;font-weight:800;margin-bottom:8px}
+  @keyframes pulse{from{opacity:.55}to{opacity:1}}
+  details{width:min(440px,100%);font-size:14px;opacity:.8;margin:10px 0;text-align:left;line-height:1.55}
+  summary{cursor:pointer;text-align:center;opacity:.7}
+  .hint{opacity:.45;font-size:12px;margin-top:10px;letter-spacing:1px}
+  b.c{color:#4cc9f0}b.p{color:#f72585}b.g{color:#ffd166}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -36,25 +67,36 @@
   <div style="text-align:center"><div class="small">Echoes</div><div class="big" id="ghosts">0</div></div>
   <div style="text-align:right"><div class="small">Combo</div><div class="big" id="mult">x1</div></div>
 </div>
+<div id="toasts"></div>
 
 <div id="start" class="screen">
   <h1>ECHOES</h1>
   <div class="tag">Every move you make comes back to haunt you.</div>
-  <div class="rules">
-    Grab the <b>light shard</b>. The moment you do, your path since the last shard
-    becomes an <span class="p">Echo</span> — a ghost of you that replays that route <i>forever</i>.<br><br>
-    Touch an Echo and you're done. Brush past one for <b>CLOSE CALL</b> points.<br>
-    Every 5th shard is <span class="g">golden</span> — it erases your oldest Echo.<br><br>
-    Short, clean paths make small Echoes. Wander, and you build your own maze.
+  <div class="panel">
+    <div class="row"><span class="lvl" id="mLevel">Level 1</span><span>Best <b id="mBest">0</b></span><span class="dust" id="mDust">✦ 0</span></div>
+    <div class="bar"><i id="mXp" style="width:0"></i></div>
   </div>
-  <button id="play">PLAY</button>
-  <div class="hint">MOUSE · DRAG ON TOUCH · ARROWS / WASD</div>
+  <div class="panel"><div class="ph">MISSIONS</div><div id="mMissions"></div></div>
+  <div class="panel"><div class="ph">SKINS · spend ✦ stardust</div><div class="skins" id="mSkins"></div></div>
+  <div class="btns"><button id="play">PLAY</button></div>
+  <details>
+    <summary>How to play</summary>
+    Grab the <b class="c">light shard</b>. The moment you do, your path since the last shard becomes an
+    <b class="p">Echo</b>, a ghost of you that replays that route forever. Touch an Echo and you're caught.<br><br>
+    Brush past an Echo for <b class="p">CLOSE CALL</b> points. Grab shards fast to build your combo.
+    Every 5th shard is <b class="g">golden</b> and erases your oldest Echo.<br><br>
+    Power-ups: <b style="color:#c77dff">Phase</b> lets you walk through Echoes,
+    <b style="color:#06d6a0">Time drag</b> slows them down, <b style="color:#ff6b35">Shockwave</b> blows away nearby ones.<br><br>
+    Every run earns ✦ stardust and XP. Finish missions, level up, unlock skins, and come back daily for streak bonuses.
+  </details>
+  <div class="hint">MOUSE · DRAG ON TOUCH · ARROWS / WASD · SPACE TO PLAY</div>
 </div>
 
 <div id="over" class="screen hidden">
-  <h1 style="font-size:clamp(36px,9vw,72px)">CAUGHT</h1>
+  <h1 style="font-size:clamp(36px,9vw,64px)">CAUGHT</h1>
   <div class="tag" id="killer">Your past caught up with you.</div>
   <div id="newbest" class="new hidden">NEW BEST</div>
+  <div id="nearBest" class="near hidden"></div>
   <div class="stats">
     <div>Score<span id="fScore">0</span></div>
     <div>Shards<span id="fShards">0</span></div>
@@ -63,13 +105,24 @@
     <div>Close calls<span id="fClose">0</span></div>
     <div>Max combo<span id="fCombo">x1</span></div>
   </div>
-  <button id="again">AGAIN</button>
-  <div class="hint">SPACE / TAP TO RETRY</div>
+  <div class="panel">
+    <div class="reward" id="fReward"></div>
+    <div class="row"><span class="lvl" id="fLevel">Level 1</span><span class="dust" id="fDust">✦ 0</span></div>
+    <div class="bar"><i id="fXp" style="width:0"></i></div>
+  </div>
+  <div class="panel"><div class="ph">MISSIONS</div><div id="fMissions"></div></div>
+  <div class="btns">
+    <button id="revive" class="gold hidden">REVIVE ✦<span id="revCost">40</span></button>
+    <button id="again">AGAIN</button>
+  </div>
+  <div class="btns"><button id="menu" class="ghost">SKINS &amp; MISSIONS</button></div>
+  <div class="hint">SPACE TO RETRY</div>
 </div>
 
 <script>
-(() => {
+{
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
 let W, H, DPR;
 function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -79,9 +132,71 @@ function resize(){
 }
 addEventListener('resize', resize); resize();
 
-const $ = id => document.getElementById(id);
-const BEST_KEY = 'echoes_best_v1';
-let best = 0; try{ best = +localStorage.getItem(BEST_KEY) || 0; }catch(e){}
+// ---------- save data ----------
+const SAVE_KEY = 'echoes_save_v2';
+const dayStr = d => d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+function loadSave(){
+  let s = {}, old = 0;
+  try{ s = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; }catch(e){}
+  try{ old = +localStorage.getItem('echoes_best_v1') || 0; }catch(e){}
+  return Object.assign({best:old, bank:0, xp:0, level:1, owned:['nova'], skin:'nova', missions:[], streak:0, lastDay:'', runs:0}, s);
+}
+const S = loadSave();
+const persist = () => { try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} };
+
+const SKINS = [
+  {id:'nova',   name:'Nova',   color:'#ffffff', cost:0},
+  {id:'ember',  name:'Ember',  color:'#ff6b35', cost:60},
+  {id:'mint',   name:'Mint',   color:'#06d6a0', cost:120},
+  {id:'violet', name:'Violet', color:'#c77dff', cost:220},
+  {id:'sun',    name:'Sun',    color:'#ffd166', cost:380},
+  {id:'prism',  name:'Prism',  color:'prism',   cost:650},
+];
+const skinColor = (t) => { const s = SKINS.find(k=>k.id===S.skin) || SKINS[0]; return s.color==='prism' ? `hsl(${(t*120)%360},100%,70%)` : s.color; };
+
+const MT = {
+  shards:   {t:n=>`Collect ${n} shards in one run`,           n:[8,15,25,40]},
+  close:    {t:n=>`Pull off ${n} close calls in one run`,     n:[3,6,10,16]},
+  maxCombo: {t:n=>`Reach a x${n} combo`,                      n:[3,5,7,10]},
+  score:    {t:n=>`Score ${n} in one run`,                    n:[150,350,700,1200]},
+  erased:   {t:n=>`Erase ${n} Echo${n>1?'es':''} in one run`,             n:[1,2,3,5]},
+  powers:   {t:n=>`Grab ${n} power-up${n>1?'s':''} in one run`,           n:[1,2,4,6]},
+  maxGhosts:{t:n=>`Stay alive with ${n} Echoes on screen`,    n:[5,8,12,16]},
+};
+const mReward = m => ({dust: 20 + m.tier*20, xp: 60 + m.tier*50});
+function newMission(){
+  const used = S.missions.map(m=>m.k);
+  const pool = Object.keys(MT).filter(k=>!used.includes(k));
+  const k = pool[Math.random()*pool.length|0];
+  const tier = Math.min(3, Math.floor((S.level-1)/3) + (Math.random()<.4?1:0));
+  return {k, n:MT[k].n[tier], tier, best:0, done:false};
+}
+function refillMissions(){
+  S.missions = S.missions.filter(m=>!m.done && MT[m.k]);
+  while(S.missions.length < 3) S.missions.push(newMission());
+}
+refillMissions();
+
+const xpNeed = l => 80 + l*45;
+let levelUps = 0;
+function addXP(v){
+  S.xp += v;
+  while(S.xp >= xpNeed(S.level)){ S.xp -= xpNeed(S.level); S.level++; levelUps++; S.bank += 25; }
+}
+
+// daily streak
+let dailyMsg = '';
+{
+  const now = new Date(), today = dayStr(now), yest = dayStr(new Date(now.getFullYear(), now.getMonth(), now.getDate()-1));
+  if(S.lastDay !== today){
+    S.streak = S.lastDay === yest ? S.streak+1 : 1;
+    S.lastDay = today;
+    const bonus = 15*Math.min(S.streak,7);
+    S.bank += bonus;
+    dailyMsg = `Day ${S.streak} streak: +✦${bonus}` + (S.streak<7 ? ` · come back tomorrow for +✦${15*Math.min(S.streak+1,7)}` : '');
+  }
+  persist();
+}
 
 // ---------- audio ----------
 let AC = null;
@@ -96,39 +211,57 @@ function tone(freq, dur=0.12, type='sine', vol=0.15, slide=0){
 }
 const SCALE = [0,2,4,7,9,12,14,16,19,21,24];
 const note = i => 440*Math.pow(2,(SCALE[Math.min(i,SCALE.length-1)]-9)/12);
+const chime = () => [0,4,7,12].forEach((s,i)=>setTimeout(()=>tone(523*Math.pow(2,s/12),.25,'triangle',.1),i*70));
 
 // ---------- constants ----------
 const STEP = 1/60;
-const PR = 9, GR = 8, SR = 12;           // player, ghost, shard radius
-const MAX_PATH = 60*9;                   // echo length cap: 9 seconds
-const GRACE = 1.2;                       // seconds before a new echo becomes lethal
-const NEAR = 26;                         // close-call distance
-const PSPEED = 330;                      // px / s
+const PR = 9, GR = 8, SR = 12, UR = 13;
+const MAX_PATH = 60*9;
+const GRACE = 1.2;
+const NEAR = 26;
+const PSPEED = 330;
+const COMBO_T = 3.2;
+const POWERS = {
+  phase: {name:'PHASE',      color:'#c77dff', dur:3.5},
+  slow:  {name:'TIME DRAG',  color:'#06d6a0', dur:4.5},
+  pulse: {name:'SHOCKWAVE',  color:'#ff6b35', dur:0},
+};
 
 // ---------- state ----------
 let state = 'menu';
-let player, path, ghosts, shard, particles, floaters, score, shards, closeCalls, combo, maxCombo, lastShardT, time, shake, flash, deathGhost;
+let player, path, ghosts, shard, power, active, particles, floaters, rings, run, combo, lastShardT, time, shake, flash, deathGhost, trail;
 const input = { mx:null, my:null, keys:{}, touchId:null, tx:0, ty:0, mode:'mouse' };
 
 function reset(){
-  player = { x:W/2, y:H/2, vx:0, vy:0 };
-  path = [];
-  ghosts = []; particles = []; floaters = [];
-  score = 0; shards = 0; closeCalls = 0; combo = 1; maxCombo = 1;
-  lastShardT = 0; time = 0; shake = 0; flash = 0; deathGhost = null;
+  player = { x:W/2, y:H/2 };
+  path = []; trail = [];
+  ghosts = []; particles = []; floaters = []; rings = [];
+  run = {score:0, shards:0, close:0, maxCombo:1, erased:0, powers:0, maxGhosts:0, revived:false, credited:{shards:0, close:0, score:0}};
+  combo = 1; lastShardT = 0; time = 0; shake = 0; flash = 0; deathGhost = null;
+  power = null; active = {phase:0, slow:0};
   input.mx = null; input.my = null;
   spawnShard();
 }
 
-function spawnShard(){
-  const golden = (shards+1) % 5 === 0 && ghosts.length > 0;
+function freeSpot(minFromPlayer){
   let x, y, tries = 0;
   do {
     x = 40 + Math.random()*(W-80);
-    y = 80 + Math.random()*(H-120);
+    y = 90 + Math.random()*(H-130);
     tries++;
-  } while(tries < 60 && (Math.hypot(x-player.x, y-player.y) < Math.min(W,H)*0.28 || ghosts.some(g => g.path.some((p,i) => i%6===0 && Math.hypot(p.x-x,p.y-y) < 34))));
-  shard = { x, y, golden, born: time };
+  } while(tries < 60 && (Math.hypot(x-player.x, y-player.y) < minFromPlayer || ghosts.some(g => g.path.some((p,i) => i%6===0 && Math.hypot(p.x-x,p.y-y) < 34))));
+  return {x, y};
+}
+function spawnShard(){
+  const golden = (run.shards+1) % 5 === 0 && ghosts.length > 0;
+  const p = freeSpot(Math.min(W,H)*0.28);
+  shard = { x:p.x, y:p.y, golden };
+}
+function spawnPower(){
+  const keys = Object.keys(POWERS);
+  const type = ghosts.length > 4 && Math.random()<.4 ? 'pulse' : keys[Math.random()*keys.length|0];
+  const p = freeSpot(Math.min(W,H)*0.18);
+  power = { x:p.x, y:p.y, type, born:time };
 }
 
 // ---------- input ----------
@@ -137,37 +270,57 @@ addEventListener('touchstart', e => {
   audio();
   const t = e.changedTouches[0];
   input.mode='touch'; input.touchId=t.identifier; input.tx=t.clientX; input.ty=t.clientY;
-  if(state==='over' && time - deathAt() > 0.6) startGame();
 }, {passive:true});
 addEventListener('touchmove', e => {
+  if(state!=='play') return;
   for(const t of e.changedTouches){
     if(t.identifier!==input.touchId) continue;
-    if(state==='play'){
-      const dx=(t.clientX-input.tx)*1.35, dy=(t.clientY-input.ty)*1.35;
-      // relative drag, still speed-capped to keep it fair
-      const d=Math.hypot(dx,dy), cap=PSPEED*2.2*STEP*3;
-      const k = d>cap ? cap/d : 1;
-      player.x += dx*k; player.y += dy*k;
-    }
+    const dx=(t.clientX-input.tx)*1.35, dy=(t.clientY-input.ty)*1.35;
+    const d=Math.hypot(dx,dy), cap=PSPEED*2.2*STEP*3;
+    const k = d>cap ? cap/d : 1;
+    player.x += dx*k; player.y += dy*k;
     input.tx=t.clientX; input.ty=t.clientY;
   }
   e.preventDefault();
 }, {passive:false});
 addEventListener('touchend', e => { for(const t of e.changedTouches) if(t.identifier===input.touchId) input.touchId=null; });
 addEventListener('keydown', e => {
-  input.keys[e.key.toLowerCase()] = true; input.mode='keys';
-  if((e.key===' '||e.key==='Enter') && state!=='play'){ e.preventDefault(); startGame(); }
+  input.keys[e.key.toLowerCase()] = true;
+  if(e.key.startsWith('Arrow') || 'wasd'.includes(e.key.toLowerCase())) input.mode='keys';
+  if((e.key===' '||e.key==='Enter') && state!=='play' && !(state==='over' && $('over').classList.contains('hidden'))){ e.preventDefault(); startGame(); }
 });
 addEventListener('keyup', e => { input.keys[e.key.toLowerCase()] = false; });
 $('play').onclick = startGame; $('again').onclick = startGame;
-
-let diedAt = 0; const deathAt = () => diedAt;
+$('revive').onclick = revive;
+$('menu').onclick = () => { state='menu'; ghosts=[]; $('over').classList.add('hidden'); showMenu(); };
 
 function startGame(){
   audio();
+  if(refillMissionsLater){ refillMissions(); refillMissionsLater=false; persist(); }
   reset(); state='play';
   $('start').classList.add('hidden'); $('over').classList.add('hidden'); $('hud').classList.remove('hidden');
   tone(330,.15,'triangle',.12,2);
+}
+
+function toast(text){
+  const d = document.createElement('div'); d.className='toast'; d.textContent=text;
+  $('toasts').appendChild(d); setTimeout(()=>d.remove(), 2700);
+}
+
+// ---------- missions ----------
+function checkMissions(){
+  for(const m of S.missions){
+    if(m.done) continue;
+    const v = run[m.k];
+    if(v > m.best) m.best = v;
+    if(v >= m.n){
+      m.done = true;
+      const r = mReward(m);
+      S.bank += r.dust; addXP(r.xp);
+      toast(`MISSION COMPLETE · ${MT[m.k].t(m.n)} · +✦${r.dust}`);
+      chime(); persist();
+    }
+  }
 }
 
 // ---------- update ----------
@@ -178,13 +331,15 @@ function update(dt){
   particles = particles.filter(p=>p.life>0);
   for(const f of floaters){ f.y-=40*dt; f.life-=dt; }
   floaters = floaters.filter(f=>f.life>0);
-  for(const g of ghosts) g.t += 1;
+  for(const r of rings){ r.r += (r.max - r.r)*0.18; r.life -= dt; }
+  rings = rings.filter(r=>r.life>0);
+  const gs = state==='play' && time < active.slow ? 0.35 : 1;
+  for(const g of ghosts) g.t += gs;
   if(state!=='play') return;
 
-  // movement
   const k = input.keys;
-  let ax = (k['arrowright']||k['d']?1:0) - (k['arrowleft']||k['a']?1:0);
-  let ay = (k['arrowdown']||k['s']?1:0) - (k['arrowup']||k['w']?1:0);
+  const ax = (k['arrowright']||k['d']?1:0) - (k['arrowleft']||k['a']?1:0);
+  const ay = (k['arrowdown']||k['s']?1:0) - (k['arrowup']||k['w']?1:0);
   if(ax||ay){
     const l=Math.hypot(ax,ay); player.x += ax/l*PSPEED*dt; player.y += ay/l*PSPEED*dt;
   } else if(input.mode==='mouse' && input.mx!==null){
@@ -196,73 +351,105 @@ function update(dt){
 
   path.push({x:player.x, y:player.y});
   if(path.length > MAX_PATH) path.shift();
+  trail.push({x:player.x, y:player.y}); if(trail.length>16) trail.shift();
 
-  // combo decays if you dawdle
-  if(time - lastShardT > 3.2 && combo>1){ combo=1; }
+  if(time - lastShardT > COMBO_T && combo>1){ combo=1; tone(200,.15,'sine',.05,.6); }
 
-  // ghosts
+  const phased = time < active.phase;
   for(const g of ghosts){
     const p = ghostPos(g);
     const age = time - g.born;
     const d = Math.hypot(p.x-player.x, p.y-player.y);
-    if(age > GRACE){
-      if(d < PR+GR-2){ die(g, p); return; }
-      if(d < NEAR){
-        if(!g.near){ g.near=true; g.nearCount++; }
-      } else if(g.near){
-        g.near=false; closeCall(p);
-      }
-    }
+    if(age > GRACE && !phased){
+      if(d < PR+GR-2){ die(g); return; }
+      if(d < NEAR){ g.near = true; }
+      else if(g.near){ g.near=false; closeCall(p); }
+    } else g.near = false;
   }
 
-  // shard
   if(Math.hypot(shard.x-player.x, shard.y-player.y) < PR+SR) collect();
+  if(power){
+    if(time - power.born > 7) power = null;
+    else if(Math.hypot(power.x-player.x, power.y-player.y) < PR+UR) usePower();
+  }
+  run.maxGhosts = Math.max(run.maxGhosts, ghosts.length);
+  if(Math.round(time*60)%10===0) checkMissions();
 }
 
 function ghostPos(g){
   const n = g.path.length; if(n<2) return g.path[0];
   const period = (n-1)*2;
-  let i = g.t % period; if(i>=n) i = period - i;   // ping-pong: no teleports
+  let i = Math.floor(g.t) % period; if(i<0) i+=period; if(i>=n) i = period - i;
   return g.path[i];
 }
 
 function closeCall(p){
-  closeCalls++;
+  run.close++;
   const pts = 5*combo;
-  score += pts;
+  run.score += pts;
   floaters.push({x:p.x, y:p.y-14, text:'CLOSE! +'+pts, life:.9, color:'#f72585'});
   tone(1200,.06,'square',.05,1.4);
+  shake = Math.max(shake, 2);
 }
 
+const CALLOUTS = {3:'NICE', 5:'ON FIRE', 7:'BLAZING', 10:'GODLIKE'};
 function collect(){
-  const quick = time - lastShardT < 3.2 && shards>0;
+  const quick = time - lastShardT < COMBO_T && run.shards>0;
   combo = quick ? Math.min(combo+1, 10) : 1;
-  maxCombo = Math.max(maxCombo, combo);
+  run.maxCombo = Math.max(run.maxCombo, combo);
   lastShardT = time;
-  shards++;
+  run.shards++;
   const pts = 10*combo + (shard.golden?50:0);
-  score += pts;
+  run.score += pts;
   burst(shard.x, shard.y, shard.golden?'#ffd166':'#4cc9f0', 26);
   floaters.push({x:shard.x, y:shard.y-18, text:'+'+pts, life:1, color: shard.golden?'#ffd166':'#bde0fe'});
-  tone(note(combo-1)*1, .18, 'triangle', .14);
+  tone(note(combo-1), .18, 'triangle', .14);
   tone(note(combo+1)*2, .12, 'sine', .06);
+  if(quick && CALLOUTS[combo]){
+    floaters.push({x:W/2, y:H*0.32, text:CALLOUTS[combo], life:1.3, color:'#ffd166', big:true});
+    rings.push({x:player.x, y:player.y, r:0, max:90+combo*10, life:.5, color:'#ffd166'});
+  }
 
   if(shard.golden && ghosts.length){
-    const old = ghosts.shift();
-    for(let i=0;i<old.path.length;i+=8) burst(old.path[i].x, old.path[i].y, '#ffd166', 2);
+    eraseGhost(ghosts[0]);
     floaters.push({x:W/2, y:H/2, text:'ECHO ERASED', life:1.4, color:'#ffd166', big:true});
     tone(220,.5,'sawtooth',.08,4);
   }
 
-  // the path you just walked becomes an Echo
   if(path.length > 8){
-    const hue = (200 + ghosts.length*37) % 360;
-    ghosts.push({ path: path.slice(), t:0, born: time, hue, near:false, nearCount:0 });
+    const hue = (200 + (run.shards*37)) % 360;
+    ghosts.push({ path: path.slice(), t:0, born: time, hue, near:false });
   }
   path = [{x:player.x, y:player.y}];
   shake = Math.max(shake, 4);
   spawnShard();
-  updateHUD();
+  if(!power && run.shards >= 3 && Math.random() < 0.28) spawnPower();
+  checkMissions();
+}
+
+function eraseGhost(g){
+  const i = ghosts.indexOf(g); if(i<0) return;
+  ghosts.splice(i,1);
+  run.erased++;
+  for(let j=0;j<g.path.length;j+=8) burst(g.path[j].x, g.path[j].y, `hsl(${g.hue},90%,65%)`, 2);
+}
+
+function usePower(){
+  const P = POWERS[power.type];
+  run.powers++;
+  burst(power.x, power.y, P.color, 30);
+  floaters.push({x:W/2, y:H*0.4, text:P.name, life:1.2, color:P.color, big:true});
+  tone(600,.3,'triangle',.12,2.5);
+  if(power.type==='phase') active.phase = time + P.dur;
+  if(power.type==='slow')  active.slow  = time + P.dur;
+  if(power.type==='pulse'){
+    const R = 190;
+    rings.push({x:player.x, y:player.y, r:0, max:R, life:.6, color:P.color});
+    for(const g of ghosts.slice()){ const p = ghostPos(g); if(Math.hypot(p.x-player.x,p.y-player.y) < R) eraseGhost(g); }
+    shake = 12; tone(90,.5,'sawtooth',.12,.4);
+  }
+  power = null;
+  checkMissions();
 }
 
 function burst(x,y,color,n){
@@ -272,77 +459,171 @@ function burst(x,y,color,n){
   }
 }
 
-function die(g, p){
-  state='over'; diedAt=time; deathGhost=g;
+// ---------- death / rewards ----------
+const REVIVE_COST = 40;
+let lastReward = {dust:0, xp:0};
+function finalize(){
+  const c = run.credited;
+  const dust = (run.shards - c.shards) + Math.floor((run.close - c.close)/2);
+  const xp = Math.floor((run.score - c.score)/4);
+  run.credited = {shards:run.shards, close:run.close, score:run.score};
+  S.bank += dust; addXP(xp);
+  lastReward.dust += dust; lastReward.xp += xp;
+  persist();
+}
+
+let isBest = false;
+function die(g){
+  state='over'; deathGhost=g;
   shake=18; flash=1;
   burst(player.x, player.y, '#ffffff', 50);
   burst(player.x, player.y, `hsl(${g.hue},90%,65%)`, 40);
   tone(160,.6,'sawtooth',.18,.25); tone(90,.8,'square',.08,.5);
-  const isBest = score > best;
-  if(isBest){ best = score; try{ localStorage.setItem(BEST_KEY, best); }catch(e){} }
-  const idx = ghosts.indexOf(g)+1;
+  checkMissions();
+  if(!run.revived){ lastReward = {dust:0, xp:0}; levelUps = 0; isBest = false; }
+  if(run.score > S.best){ S.best = run.score; isBest = true; }
+  S.runs++;
+  finalize();
+  const idx = ghosts.indexOf(g)+1, ago = Math.max(1,Math.round(time-g.born));
   const lines = [
-    `Echo #${idx} — you, ${Math.max(1,Math.round(time-g.born))}s ago — caught you.`,
+    `Echo #${idx}, you from ${ago}s ago, caught you.`,
     `You were your own worst enemy. Literally. (Echo #${idx})`,
     `Echo #${idx} remembered the way better than you did.`,
   ];
   $('killer').textContent = lines[Math.floor(Math.random()*lines.length)];
-  setTimeout(()=>{
-    $('fScore').textContent=score; $('fShards').textContent=shards; $('fBest').textContent=best;
-    $('fGhosts').textContent=ghosts.length; $('fClose').textContent=closeCalls; $('fCombo').textContent='x'+maxCombo;
-    $('newbest').classList.toggle('hidden', !isBest);
-    $('over').classList.remove('hidden'); $('hud').classList.add('hidden');
-  }, 750);
+  setTimeout(showOver, 750);
 }
 
-function updateHUD(){
-  $('score').textContent = score;
-  $('ghosts').textContent = ghosts.length;
-  $('mult').textContent = 'x'+combo;
+function missionsHTML(){
+  return S.missions.map(m => {
+    const pct = Math.min(100, (m.done ? m.n : m.best)/m.n*100);
+    const r = mReward(m);
+    return `<div class="mis ${m.done?'done':''}"><div class="ck">${m.done?'✓':''}</div>
+      <div class="mt">${MT[m.k].t(m.n)}<div class="bar"><i style="width:${pct}%"></i></div></div>
+      <div class="mp">${m.done?'DONE':'✦'+r.dust}</div></div>`;
+  }).join('');
 }
+
+function showOver(){
+  if(state!=='over') return;
+  $('fScore').textContent=run.score; $('fShards').textContent=run.shards; $('fBest').textContent=S.best;
+  $('fGhosts').textContent=ghosts.length; $('fClose').textContent=run.close; $('fCombo').textContent='x'+run.maxCombo;
+  $('newbest').classList.toggle('hidden', !isBest);
+  const gap = S.best - run.score;
+  const nb = $('nearBest');
+  if(!isBest && gap > 0 && run.score >= S.best*0.6){ nb.textContent = `Only ${gap} points from your best!`; nb.classList.remove('hidden'); }
+  else nb.classList.add('hidden');
+  $('fReward').textContent = `Earned ✦${lastReward.dust} stardust · ${lastReward.xp} XP` + (levelUps ? `   ·   LEVEL UP!` : '');
+  $('fLevel').textContent = 'Level '+S.level;
+  $('fDust').textContent = '✦ '+S.bank;
+  $('fXp').style.width = '0';
+  setTimeout(()=>{ $('fXp').style.width = (S.xp/xpNeed(S.level)*100)+'%'; }, 60);
+  $('fMissions').innerHTML = missionsHTML();
+  const canRevive = !run.revived && S.bank >= REVIVE_COST;
+  $('revCost').textContent = REVIVE_COST;
+  $('revive').classList.toggle('hidden', !canRevive);
+  $('over').classList.remove('hidden'); $('hud').classList.add('hidden');
+  if(levelUps) chime();
+  // completed missions get swapped for fresh ones next time the menu or a new run starts
+  refillMissionsLater = true;
+}
+let refillMissionsLater = false;
+
+function revive(){
+  if(run.revived || S.bank < REVIVE_COST) return;
+  S.bank -= REVIVE_COST; run.revived = true; persist();
+  if(deathGhost) eraseGhost(deathGhost);
+  deathGhost = null;
+  active.phase = time + 2.5;
+  lastShardT = time; combo = 1;
+  state='play';
+  $('over').classList.add('hidden'); $('hud').classList.remove('hidden');
+  rings.push({x:player.x, y:player.y, r:0, max:140, life:.6, color:'#ffd166'});
+  chime();
+}
+
+function showMenu(){
+  if(refillMissionsLater){ refillMissions(); refillMissionsLater=false; persist(); }
+  $('mLevel').textContent = 'Level '+S.level;
+  $('mBest').textContent = S.best;
+  $('mDust').textContent = '✦ '+S.bank;
+  $('mXp').style.width = (S.xp/xpNeed(S.level)*100)+'%';
+  $('mMissions').innerHTML = missionsHTML();
+  $('mSkins').innerHTML = SKINS.map(s => {
+    const own = S.owned.includes(s.id);
+    const bg = s.color==='prism' ? 'conic-gradient(#f72585,#ffd166,#06d6a0,#4cc9f0,#c77dff,#f72585)' : s.color;
+    return `<div class="skin ${S.skin===s.id?'sel':''} ${own?'':'lock'}" data-id="${s.id}">
+      <div class="dot" style="background:${bg};box-shadow:0 0 10px ${s.color==='prism'?'#fff':s.color}"></div>
+      <div>${s.name}</div><div class="pr">${own ? (S.skin===s.id?'ON':'') : '✦'+s.cost}</div></div>`;
+  }).join('');
+  $('start').classList.remove('hidden'); $('hud').classList.add('hidden');
+}
+$('mSkins').addEventListener('click', e => {
+  const el = e.target.closest('.skin'); if(!el) return;
+  const s = SKINS.find(k=>k.id===el.dataset.id);
+  if(S.owned.includes(s.id)){ S.skin = s.id; tone(700,.08,'sine',.08); }
+  else if(S.bank >= s.cost){ S.bank -= s.cost; S.owned.push(s.id); S.skin = s.id; audio(); chime(); toast(`Unlocked ${s.name}!`); }
+  else { audio(); tone(150,.15,'square',.06); toast(`Need ${s.cost - S.bank} more ✦`); }
+  persist(); showMenu();
+});
 
 // ---------- render ----------
 function draw(){
   ctx.save();
   if(shake>0.3) ctx.translate((Math.random()-.5)*shake, (Math.random()-.5)*shake);
-  ctx.fillStyle = 'rgba(5,6,13,1)'; ctx.fillRect(-20,-20,W+40,H+40);
+  ctx.fillStyle = '#05060d'; ctx.fillRect(-20,-20,W+40,H+40);
+  const slowed = state==='play' && time < active.slow;
+  if(slowed){ ctx.fillStyle='rgba(6,214,160,0.05)'; ctx.fillRect(0,0,W,H); }
 
-  // grid
-  ctx.strokeStyle='rgba(76,201,240,0.05)'; ctx.lineWidth=1;
+  ctx.strokeStyle = slowed ? 'rgba(6,214,160,0.08)' : 'rgba(76,201,240,0.05)'; ctx.lineWidth=1;
   ctx.beginPath();
   for(let x=0;x<W;x+=40){ ctx.moveTo(x,0); ctx.lineTo(x,H); }
   for(let y=0;y<H;y+=40){ ctx.moveTo(0,y); ctx.lineTo(W,y); }
   ctx.stroke();
 
-  if(state!=='menu' && player){
-    // ghost routes (faint), so you can read the maze you built
+  if(player){
     for(const g of ghosts){
       ctx.strokeStyle=`hsla(${g.hue},90%,60%,0.08)`; ctx.lineWidth=GR*2; ctx.lineCap='round'; ctx.lineJoin='round';
       ctx.beginPath(); g.path.forEach((p,i)=> i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
     }
-    // the echo you are currently drawing
     if(state==='play' && path.length>1){
       ctx.strokeStyle='rgba(255,255,255,0.10)'; ctx.lineWidth=2; ctx.setLineDash([4,6]);
       ctx.beginPath(); path.forEach((p,i)=> i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // shard
-    const pulse = 1+Math.sin(time*6)*0.12;
-    const sc = shard.golden ? '#ffd166' : '#4cc9f0';
-    ctx.save(); ctx.translate(shard.x, shard.y); ctx.rotate(time*1.5);
-    ctx.shadowColor=sc; ctx.shadowBlur=24; ctx.fillStyle=sc;
-    ctx.beginPath(); const r=SR*pulse;
-    ctx.moveTo(0,-r); ctx.lineTo(r*.7,0); ctx.lineTo(0,r); ctx.lineTo(-r*.7,0); ctx.closePath(); ctx.fill();
-    ctx.restore();
+    if(state!=='menu'){
+      // shard
+      const pulse = 1+Math.sin(time*6)*0.12;
+      const sc = shard.golden ? '#ffd166' : '#4cc9f0';
+      ctx.save(); ctx.translate(shard.x, shard.y); ctx.rotate(time*1.5);
+      ctx.shadowColor=sc; ctx.shadowBlur=24; ctx.fillStyle=sc;
+      ctx.beginPath(); const r=SR*pulse;
+      ctx.moveTo(0,-r); ctx.lineTo(r*.7,0); ctx.lineTo(0,r); ctx.lineTo(-r*.7,0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // power-up
+      if(power){
+        const P = POWERS[power.type], left = 7-(time-power.born);
+        if(left > 2 || Math.floor(time*8)%2===0){
+          ctx.save(); ctx.translate(power.x, power.y);
+          ctx.shadowColor=P.color; ctx.shadowBlur=20; ctx.strokeStyle=P.color; ctx.lineWidth=3;
+          ctx.beginPath(); ctx.arc(0,0,UR+Math.sin(time*8)*2,0,Math.PI*2); ctx.stroke();
+          ctx.fillStyle=P.color; ctx.shadowBlur=0;
+          if(power.type==='phase'){ ctx.globalAlpha=.6; ctx.beginPath(); ctx.arc(-3,0,6,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1; ctx.beginPath(); ctx.arc(3,0,6,0,Math.PI*2); ctx.fill(); }
+          if(power.type==='slow'){ ctx.beginPath(); ctx.moveTo(-6,-7); ctx.lineTo(6,-7); ctx.lineTo(-6,7); ctx.lineTo(6,7); ctx.closePath(); ctx.fill(); }
+          if(power.type==='pulse'){ for(let i=0;i<8;i++){ const a=i*Math.PI/4+time*2; ctx.fillRect(Math.cos(a)*6-1.5, Math.sin(a)*6-1.5,3,3);} ctx.beginPath(); ctx.arc(0,0,3,0,Math.PI*2); ctx.fill(); }
+          ctx.restore();
+        }
+      }
+    }
 
     // ghosts
     for(const g of ghosts){
-      const age = time - g.born, armed = age > GRACE;
+      const age = time - g.born, armed = age > GRACE || state==='menu';
       const n=g.path.length, period=(n-1)*2;
-      // short motion trail
       for(let k=10;k>=1;k--){
-        let i=(g.t-k*2)%period; if(i<0) i+=period; if(i>=n) i=period-i;
+        let i=Math.floor(g.t-k*2)%period; if(i<0) i+=period; if(i>=n) i=period-i;
         const p=g.path[i];
         ctx.fillStyle=`hsla(${g.hue},90%,65%,${0.25*(1-k/11)})`;
         ctx.beginPath(); ctx.arc(p.x,p.y,GR*(1-k/14),0,Math.PI*2); ctx.fill();
@@ -354,38 +635,57 @@ function draw(){
       ctx.fillStyle=`hsl(${g.hue},90%,65%)`;
       ctx.beginPath(); ctx.arc(p.x,p.y,GR,0,Math.PI*2); ctx.fill();
       ctx.shadowBlur=0; ctx.globalAlpha=1;
-      // hollow eye = it's you
       ctx.fillStyle='#05060d'; ctx.beginPath(); ctx.arc(p.x,p.y,GR*.38,0,Math.PI*2); ctx.fill();
     }
 
     // player
     if(state==='play'){
-      ctx.shadowColor='#fff'; ctx.shadowBlur=22; ctx.fillStyle='#ffffff';
+      const col = skinColor(time);
+      trail.forEach((p,i)=>{ ctx.globalAlpha=(i/trail.length)*.35; ctx.fillStyle=skinColor(time - (trail.length-i)*.03); ctx.beginPath(); ctx.arc(p.x,p.y,PR*(i/trail.length),0,Math.PI*2); ctx.fill(); });
+      ctx.globalAlpha=1;
+      const phased = time < active.phase;
+      if(phased){ ctx.globalAlpha = 0.45 + Math.sin(time*20)*0.2; }
+      ctx.shadowColor=col; ctx.shadowBlur=22; ctx.fillStyle=col;
       ctx.beginPath(); ctx.arc(player.x,player.y,PR,0,Math.PI*2); ctx.fill();
-      ctx.shadowBlur=0;
-      // combo ring
+      ctx.shadowBlur=0; ctx.globalAlpha=1;
+      if(phased){
+        ctx.strokeStyle='#c77dff'; ctx.lineWidth=2; ctx.setLineDash([3,4]);
+        ctx.beginPath(); ctx.arc(player.x,player.y,PR+12,time*3,time*3+Math.PI*2*((active.phase-time)/POWERS.phase.dur)); ctx.stroke(); ctx.setLineDash([]);
+      }
       if(combo>1){
-        const left = Math.max(0, 1-(time-lastShardT)/3.2);
+        const left = Math.max(0, 1-(time-lastShardT)/COMBO_T);
         ctx.strokeStyle='#ffd166'; ctx.lineWidth=3;
         ctx.beginPath(); ctx.arc(player.x,player.y,PR+7,-Math.PI/2,-Math.PI/2+left*Math.PI*2); ctx.stroke();
       }
-      // pointer to shard when far
       const dx=shard.x-player.x, dy=shard.y-player.y, d=Math.hypot(dx,dy);
       if(d>140){
         ctx.fillStyle = shard.golden?'rgba(255,209,102,.6)':'rgba(76,201,240,.5)';
         const ux=dx/d, uy=dy/d, bx=player.x+ux*28, by=player.y+uy*28;
         ctx.beginPath(); ctx.moveTo(bx+ux*7,by+uy*7); ctx.lineTo(bx-uy*5,by+ux*5); ctx.lineTo(bx+uy*5,by-ux*5); ctx.fill();
       }
+      // active power timers
+      let yy = H-24;
+      for(const key of ['phase','slow']){
+        const left = active[key]-time;
+        if(left>0){
+          ctx.fillStyle=POWERS[key].color; ctx.font='700 13px system-ui,sans-serif'; ctx.textAlign='left';
+          ctx.fillText(POWERS[key].name, 18, yy);
+          ctx.fillRect(110, yy-9, 120*left/POWERS[key].dur, 6);
+          yy -= 20;
+        }
+      }
     }
   }
 
-  // particles
+  for(const r of rings){
+    ctx.globalAlpha=Math.max(0,r.life*1.6); ctx.strokeStyle=r.color; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,Math.PI*2); ctx.stroke();
+  }
   for(const p of particles){
     ctx.globalAlpha=Math.max(0,Math.min(1,p.life*1.5)); ctx.fillStyle=p.color;
     ctx.fillRect(p.x-2,p.y-2,4,4);
   }
   ctx.globalAlpha=1;
-  // floaters
   ctx.textAlign='center';
   for(const f of floaters){
     ctx.globalAlpha=Math.min(1,f.life*1.6); ctx.fillStyle=f.color;
@@ -398,20 +698,27 @@ function draw(){
   if(flash>0.02){ ctx.fillStyle=`rgba(247,37,133,${flash*0.35})`; ctx.fillRect(0,0,W,H); }
 }
 
-// attract-mode ghosts on the menu
 function menuDemo(){
   if(state!=='menu') return;
-  if(!player){ reset(); state='menu'; }
   if(ghosts.length<6 && Math.random()<0.02){
     const pts=[]; let x=Math.random()*W, y=Math.random()*H, a=Math.random()*6;
     for(let i=0;i<300;i++){ a+=(Math.random()-.5)*.25; x+=Math.cos(a)*4; y+=Math.sin(a)*4; x=Math.max(10,Math.min(W-10,x)); y=Math.max(10,Math.min(H-10,y)); pts.push({x,y}); }
-    ghosts.push({path:pts,t:0,born:-10,hue:(200+ghosts.length*37)%360,near:false,nearCount:0});
+    ghosts.push({path:pts,t:0,born:-10,hue:(200+ghosts.length*37)%360,near:false});
   }
 }
 
-// ---------- loop ----------
+function updateHUD(){
+  $('score').textContent = run.score;
+  $('ghosts').textContent = ghosts.length;
+  $('mult').textContent = 'x'+combo;
+}
+
+// ---------- boot ----------
 reset(); state = 'menu';
-window.__echoes = () => ({ state, shard, player, ghosts: ghosts.length, score });
+showMenu();
+if(dailyMsg) setTimeout(()=>toast(dailyMsg), 400);
+window.__echoes = () => ({ state, shard, player, power, ghosts: ghosts.length, score: run.score, save: S });
+
 let last = performance.now(), acc = 0;
 function frame(now){
   acc += Math.min(0.1, (now-last)/1000); last = now;
@@ -421,7 +728,7 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-})();
+}
 </script>
 </body>
 </html>
