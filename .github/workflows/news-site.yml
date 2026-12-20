@@ -1,0 +1,61 @@
+# Builds the TechPulse World news site (news-site/) and publishes it to GitHub Pages.
+# It runs every hour on its own, so the site always shows fresh headlines and trending topics.
+#
+# One-time setup: Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# Optional repository variables (Settings > Secrets and variables > Actions > Variables):
+#   SITE_URL                   full public URL, e.g. https://technews.example.com/ (defaults to the Pages URL)
+#   CNAME                      your custom domain, e.g. technews.example.com
+#   GOOGLE_SITE_VERIFICATION   content value of Google Search Console's HTML meta tag
+#   BING_SITE_VERIFICATION     content value of Bing Webmaster Tools' meta tag
+
+name: News site
+
+on:
+  schedule:
+    - cron: '17 * * * *'   # every hour (scheduled runs only happen on the default branch)
+  push:
+    branches: [main, master]
+    paths: ['news-site/**', '.github/workflows/news-site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Build site
+        working-directory: news-site
+        env:
+          SITE_URL: ${{ vars.SITE_URL || format('{0}/', steps.pages.outputs.base_url) }}
+          CNAME: ${{ vars.CNAME }}
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+          BING_SITE_VERIFICATION: ${{ vars.BING_SITE_VERIFICATION }}
+        run: node src/build.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: news-site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

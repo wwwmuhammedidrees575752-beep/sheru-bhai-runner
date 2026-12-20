@@ -1,0 +1,13 @@
+{
+  "name": "TechPulse World",
+  "shortName": "TechPulse",
+  "tagline": "Worldwide tech news & trending topics, updated every hour",
+  "description": "TechPulse World collects the latest technology news from trusted publishers across North America, Europe, Asia, India, Africa and Oceania, and highlights what is trending in AI, gadgets, security, startups and more. Updated automatically every hour.",
+  "language": "en",
+  "locale": "en_US",
+  "twitter": "",
+  "themeColor": "#0b5fff",
+  "storyMaxAgeHours": 72,
+  "maxStories": 900,
+  "homeLatestCount": 24
+}
