@@ -1,0 +1,81 @@
+// The film catalogue. To add a film, copy one entry and change the values.
+// Only add films you have the right to stream. `file` can be any .mp4 URL,
+// or a path on your own hosting such as "videos/my-film.mp4".
+const IA = "https://archive.org/download/";
+const BY3 = ["CC BY 3.0", "https://creativecommons.org/licenses/by/3.0/"];
+const BY4 = ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"];
+const PD = ["Public domain (US)", "https://creativecommons.org/publicdomain/mark/1.0/"];
+
+// `focus` is the horizontal point of the still kept in view on tall posters.
+window.FILMS = [
+  { id: "sintel", title: "Sintel", year: 2010, mins: 15, genres: ["Animation", "Adventure"], focus: "46%", credit: "Blender Foundation", license: BY3,
+    about: "A young woman crosses mountains and deserts to find the baby dragon she once nursed back to health.",
+    file: IA + "Sintel/sintel-2048-stereo.mp4" },
+  { id: "bunny", title: "Big Buck Bunny", year: 2008, mins: 11, genres: ["Animation", "Comedy"], focus: "42%", credit: "Blender Foundation", license: BY3,
+    about: "A gentle giant rabbit has had enough of three woodland bullies, and plans a very elaborate revenge.",
+    file: IA + "BigBuckBunnyFULLHD60FPS/Big Buck Bunny - FULL HD 60FPS.mp4" },
+  { id: "tears", title: "Tears of Steel", year: 2012, mins: 12, genres: ["Sci-fi", "Action"], focus: "42%", credit: "Blender Foundation", license: BY3,
+    about: "In a ruined Amsterdam, a crew of fighters and scientists restage a painful break-up to stop an army of robots.",
+    file: IA + "tearsofsteelblendervfxopenmovie800p/Tears of Steel - Blender VFX Open Movie 800p.mp4" },
+  { id: "sprite", title: "Sprite Fright", year: 2021, mins: 10, genres: ["Animation", "Horror", "Comedy"], focus: "50%", credit: "Blender Studio", license: BY4,
+    about: "Rowdy teenagers trek into an isolated forest and find out what its tiny mushroom folk think of litter.",
+    file: IA + "sprite-fright/Sprite Fright - Open Movie by Blender Studio-804p.mp4" },
+  { id: "cosmos", title: "Cosmos Laundromat", year: 2015, mins: 12, genres: ["Animation", "Sci-fi"], focus: "53%", credit: "Blender Foundation", license: BY4,
+    about: "On a desolate island, a weary sheep named Franck meets a salesman who offers him the gift of a lifetime.",
+    file: IA + "CosmosLaundromatFirstCycle/Cosmos Laundromat - First Cycle (1080p).mp4" },
+  { id: "elephants", title: "Elephants Dream", year: 2006, mins: 11, genres: ["Animation", "Sci-fi"], focus: "60%", credit: "Orange Open Movie Project Studio", license: BY3,
+    about: "Two men wander through an endless machine, and cannot agree on what it is.",
+    file: IA + "ElephantsDream/ed_hd.mp4" },
+  { id: "llama1", title: "Llama Drama", year: 2013, mins: 2, genres: ["Animation", "Comedy"], focus: "32%", credit: "Pablo Vázquez", license: BY3,
+    about: "Caminandes, part one. Koro the llama only wants to cross the road.",
+    file: IA + "Caminandes1LlamaDrama/01_llama_drama_1080p.mp4" },
+  { id: "llama2", title: "Gran Dillama", year: 2013, mins: 2, genres: ["Animation", "Comedy"], focus: "40%", credit: "Pablo Vázquez", license: BY3,
+    about: "Caminandes, part two. There is food on the other side, and an electric fence in between.",
+    file: IA + "Caminandes2GranDillama/02_gran_dillama_1080p.mp4" },
+  { id: "llama3", title: "Llamigos", year: 2016, mins: 3, genres: ["Animation", "Comedy"], focus: "48%", credit: "Blender Foundation", license: BY3,
+    about: "Caminandes, part three. It is winter in Patagonia, and Koro fights a stubborn penguin for the last berries.",
+    file: IA + "CaminandesLlamigos/Caminandes_ Llamigos-1080p.mp4" },
+  { id: "charade", title: "Charade", year: 1963, mins: 113, genres: ["Thriller", "Comedy"], focus: "50%", credit: "Directed by Stanley Donen", license: PD,
+    about: "Audrey Hepburn is chased through Paris by men who want her late husband's fortune. Cary Grant may be one of them.",
+    file: IA + "charade-1963-cary-grant-audrey-hepburn-comedy-mystery-romance-thriller-full-movie/Charade_READY.mp4" },
+  { id: "living", title: "Night of the Living Dead", year: 1968, mins: 96, genres: ["Horror"], focus: "50%", credit: "Directed by George A. Romero", license: PD,
+    about: "Seven strangers barricade a farmhouse as the dead rise outside. The film that made the modern zombie.",
+    file: IA + "Night.Of.The.Living.Dead_1080p/NightOfTheLivingDead_720p.mp4" },
+  { id: "haunted", title: "House on Haunted Hill", year: 1959, mins: 75, genres: ["Horror", "Thriller"], focus: "52%", credit: "Directed by William Castle", license: PD,
+    about: "Vincent Price offers five guests $10,000 each if they can last one night in his house.",
+    file: IA + "The_House_On_Haunted_Hill/The_House_On_Haunted_Hill.mp4" },
+  { id: "carnival", title: "Carnival of Souls", year: 1962, mins: 83, genres: ["Horror"], focus: "36%", credit: "Directed by Herk Harvey", license: PD,
+    about: "After surviving a car crash, an organist is drawn to an abandoned lakeside pavilion.",
+    file: IA + "CarnivalofSouls/CarnivalOfSouls.mp4" },
+  { id: "friday", title: "His Girl Friday", year: 1940, mins: 92, genres: ["Comedy", "Romance"], focus: "60%", credit: "Directed by Howard Hawks", license: PD,
+    about: "A newspaper editor tries every trick he knows to stop his star reporter, and ex-wife, from remarrying.",
+    file: IA + "his_girl_friday/his_girl_friday.mp4" },
+  { id: "general", title: "The General", year: 1926, mins: 79, genres: ["Silent", "Comedy", "Action"], focus: "28%", credit: "Buster Keaton and Clyde Bruckman", license: PD,
+    about: "Union spies steal a locomotive. Its engineer, Buster Keaton, goes after them alone.",
+    file: IA + "BusterKeatonTheGeneral1926/Buster Keaton - The General (1926).mp4" },
+  { id: "sherlock", title: "Sherlock Jr.", year: 1924, mins: 45, genres: ["Silent", "Comedy"], focus: "50%", credit: "Directed by Buster Keaton", license: PD,
+    about: "A cinema projectionist falls asleep and walks into the film he is showing.",
+    file: IA + "sherlockjr1924_201909/Sherlock Jr. - Buster Keaton (1924) HD [720p].mp4" },
+  { id: "steamboat", title: "Steamboat Bill, Jr.", year: 1928, mins: 69, genres: ["Silent", "Comedy"], focus: "55%", credit: "Directed by Charles Reisner", license: PD,
+    about: "A river captain's delicate son, Buster Keaton, has to prove himself, just as a cyclone hits town.",
+    file: IA + "steamboat_bill_ipod/steamboat_bill.mp4" },
+  { id: "nosferatu", title: "Nosferatu", year: 1922, mins: 92, genres: ["Silent", "Horror"], focus: "45%", credit: "Directed by F. W. Murnau", license: PD,
+    about: "An estate agent travels to the Carpathians to sell a house to Count Orlok, who does not come out by day.",
+    file: IA + "Nosferatu1922/Nosferatu.mp4" },
+  { id: "caligari", title: "The Cabinet of Dr. Caligari", year: 1920, mins: 72, genres: ["Silent", "Horror"], focus: "45%", credit: "Directed by Robert Wiene", license: PD,
+    about: "A fairground hypnotist and his sleepwalker arrive in a crooked little town, and the murders begin.",
+    file: IA + "thecabinetofdrcaligari/KabinettDesDoktorCaligariDas_512kb.mp4" },
+  { id: "moon", title: "A Trip to the Moon", year: 1902, mins: 11, genres: ["Silent", "Sci-fi", "Adventure"], focus: "50%", credit: "Directed by Georges Méliès", license: PD,
+    about: "Astronomers fire themselves at the Moon from a giant cannon, and meet the locals.",
+    file: IA + "ATripToTheMoon20Fps/TripToTheMoon20Fps.mp4" },
+];
+
+// Rows on the home page, in order. Each lists film ids.
+window.ROWS = [
+  ["Start with these", ["bunny", "sprite", "charade", "tears", "living", "llama3"]],
+  ["Under 15 minutes", ["llama1", "llama2", "llama3", "sprite", "elephants", "bunny", "moon", "cosmos", "tears"]],
+  ["Lights off", ["haunted", "living", "carnival", "nosferatu", "caligari"]],
+  ["Hollywood classics", ["charade", "friday", "general", "steamboat", "sherlock"]],
+  ["Before sound", ["moon", "caligari", "nosferatu", "sherlock", "general", "steamboat"]],
+];
+window.HEROES = ["sintel", "charade", "sprite", "general"];
